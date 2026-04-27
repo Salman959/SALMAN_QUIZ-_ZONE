@@ -1,0 +1,469 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SALMAN -QUIZ ZONE</title>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-firestore-compat.js"></script>
+    <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
+
+    <style>
+        :root { 
+            --primary-color: #0c3e29; /* Islamic Green */
+            --primary-dark-color: #08291a; 
+            --accent-color: #d4af37; /* Gold */
+            --background-color: #f8fafc; 
+            --text-dark: #1f2937;
+            --correct-color: #28a745;
+            --wrong-color: #dc3545;
+        }
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            background-color: #e8f5e9; 
+            background-image: radial-gradient(circle at 10% 20%, rgba(212, 175, 55, 0.05) 0%, transparent 20%),
+                              radial-gradient(circle at 90% 80%, rgba(212, 175, 55, 0.05) 0%, transparent 20%);
+            margin: 0; padding-bottom: 70px; user-select: none; -webkit-tap-highlight-color: transparent;
+        }
+        
+        /* Auth Styles */
+        .auth-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.75); display: flex; justify-content: center; align-items: center; z-index: 2000; }
+        .auth-card { background-color: #ffffff; border-radius: 16px; padding: 32px; width: 90%; max-width: 450px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2); font-family: 'Inter', sans-serif; }
+        .auth-header { text-align: center; margin-bottom: 32px; }
+        .auth-header h2 { font-size: 24px; font-weight: 700; color: var(--primary-color); }
+        .auth-input { width: 100%; background-color: #f3f4f6; border: none; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; font-size: 16px; outline: none; box-sizing: border-box;}
+        .auth-btn-gradient { background: linear-gradient(135deg, var(--primary-color), #155d3e); color: white; width: 100%; padding: 12px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; width: 100%; margin-top: 10px; }
+        .auth-form { display: none; } .auth-form.active { display: block; }
+        .auth-toggle-text { text-align: center; margin-top: 24px; color: #4b5563; font-size: 14px; }
+        .auth-toggle-link { color: var(--accent-color); font-weight: bold; cursor: pointer; }
+
+        /* Main App Styles */
+        .container { padding: 20px; max-width: 600px; margin: auto; }
+        header { 
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-dark-color)); 
+            color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; 
+            border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .header-left { display: flex; align-items: center; gap: 10px; }
+        .logo-icon { width: 35px; height: 35px; fill: var(--accent-color); }
+        
+        .balance-card { background: white; padding: 20px; border-radius: 12px; text-align: center; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border-top: 4px solid var(--accent-color);}
+        .page { display: none; animation: fadeIn 0.4s ease-out;}
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Navigation */
+        .nav-bar { position: fixed; bottom: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 10px 0; border-top: 1px solid #ddd; z-index: 1000;}
+        .nav-item { cursor: pointer; color: #666; display: flex; flex-direction: column; align-items: center; font-size: 12px; flex: 1; transition: 0.3s;}
+        .nav-item.active { color: var(--primary-color); font-weight: bold;}
+
+        /* Quiz UI Styles */
+        .quiz-status-bar { display: flex; justify-content: center; align-items: center; margin-bottom: 20px; background: white; padding: 10px 15px; border-radius: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .timer-badge { background: #ffeeba; color: #856404; padding: 5px 15px; border-radius: 20px; font-weight: bold; display: flex; align-items: center; font-size: 16px;}
+        .timer-badge.danger { background: #f8d7da; color: #721c24; animation: pulse 1s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+        
+        .question-card { background: white; padding: 25px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); margin-bottom: 20px; text-align: center; border-top: 4px solid var(--primary-color); }
+        .question-text { font-size: 18px; font-weight: 600; color: var(--text-dark); line-height: 1.5; margin: 0;}
+        
+        .options-list { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+        .option-btn { background: white; border: 2px solid #e0e0e0; border-radius: 15px; padding: 15px 20px; width: 100%; text-align: left; font-size: 15px; color: #444; cursor: pointer; transition: all 0.2s ease; display: flex; align-items: center; }
+        .option-icon { width: 26px; height: 26px; margin-right: 15px; border-radius: 50%; background: #f0f0f0; color: #666; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; flex-shrink: 0; }
+        
+        .option-btn:disabled { cursor: default; }
+        .option-btn.correct { border-color: var(--correct-color); background-color: #d4edda; color: #155724; }
+        .option-btn.correct .option-icon { background: var(--correct-color); color: white; }
+        .option-btn.incorrect { border-color: var(--wrong-color); background-color: #f8d7da; color: #721c24; }
+        .option-btn.incorrect .option-icon { background: var(--wrong-color); color: white; }
+
+        /* Modal Styles */
+        .game-modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.8); z-index: 3000; align-items: center; justify-content: center; }
+        .modal-body { background: white; padding: 30px; border-radius: 20px; text-align: center; width: 85%; max-width: 350px; border-top: 5px solid var(--accent-color);}
+        .modal-body h1 { margin: 10px 0; font-size: 40px;}
+        .btn-claim { background: linear-gradient(to right, #0e9f6e, #10b981); color: white; padding: 12px; border-radius: 10px; border: none; cursor: pointer; font-weight: bold; width: 100%; margin-top: 15px; font-size: 16px;}
+        .btn-cancel { background: #e02424; color: white; padding: 12px; border-radius: 10px; border: none; cursor: pointer; font-weight: bold; width: 100%; margin-top: 10px; font-size: 16px;}
+
+        /* History Table */
+        .history-table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 20px; background: white; border-radius: 12px; overflow: hidden; }
+        .history-table th { background-color: #f7fafc; text-align: left; padding: 12px; font-size: 12px; border-bottom: 2px solid #e2e8f0;}
+        .history-table td { padding: 12px; font-size: 11px; border-bottom: 1px solid #edf2f7; }
+        .status-badge { display: inline-block; padding: 4px 8px; border-radius: 20px; font-size: 10px; font-weight: bold; text-transform: uppercase; }
+        .status-pending { background: #fef3c7; color: #92400e; }
+        .status-approved { background: #d1fae5; color: #065f46; }
+        .status-rejected { background: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body>
+
+    <div id="authModal" class="auth-modal">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h2>SALMAN -QUIZ ZONE</h2>
+                <p>Login to start Quiz</p>
+            </div>
+            <div id="loginForm" class="auth-form active">
+                <input type="email" id="loginEmail" class="auth-input" placeholder="Email">
+                <input type="password" id="loginPassword" class="auth-input" placeholder="Password">
+                <button class="auth-btn-gradient" onclick="handleAuth('login')">Log In</button>
+                <div class="auth-toggle-text"><span class="auth-toggle-link" onclick="showAuthTab('forgot')">Forgot Password?</span></div>
+                <div class="auth-toggle-text">Don't have an account? <span class="auth-toggle-link" onclick="showAuthTab('signup')">Sign Up</span></div>
+            </div>
+            <div id="signupForm" class="auth-form">
+                <input type="text" id="signupName" class="auth-input" placeholder="Full Name">
+                <input type="email" id="signupEmail" class="auth-input" placeholder="Email">
+                <input type="password" id="signupPassword" class="auth-input" placeholder="Password">
+                <button class="auth-btn-gradient" onclick="handleAuth('signup')" style="background: linear-gradient(to right, #10b981, #14b8a6);">Sign Up</button>
+                <div class="auth-toggle-text">Already have account? <span class="auth-toggle-link" onclick="showAuthTab('login')">Log In</span></div>
+            </div>
+            <!-- Forgot Password Form Added from Point Zone -->
+            <div id="forgotForm" class="auth-form">
+                <input type="email" id="forgotEmail" class="auth-input" placeholder="Enter Email">
+                <button class="auth-btn-gradient" onclick="handleAuth('forgot')">Reset Link</button>
+                <div class="auth-toggle-text"><span class="auth-toggle-link" onclick="showAuthTab('login')">Back to Login</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="mainApp" style="display: none;">
+        <header>
+            <div class="header-left">
+                <svg class="logo-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M40 20 C25 25 15 40 15 60 C15 80 30 90 45 90 L45 85 C30 80 25 60 25 45 C25 30 35 25 40 20 Z" fill="#d4af37"/> 
+                    <path d="M55 30 L75 30 L75 80 L55 80 Z" fill="#fff"/>
+                    <path d="M55 30 L65 15 L75 30 Z" fill="#fff"/>
+                    <circle cx="65" cy="12" r="3" fill="#d4af37"/>
+                    <rect x="60" y="40" width="10" height="15" rx="5" fill="var(--primary-dark-color)"/>
+                </svg>
+                <div style="font-weight: bold; font-size:18px;">SALMAN -QUIZ ZONE</div>
+            </div>
+            <button onclick="firebase.auth().signOut()" style="background:none; border:none; color:white; cursor:pointer;"><i class="material-icons">logout</i></button>
+        </header>
+
+        <div class="container">
+            <div id="homePage" class="page active">
+                <div class="balance-card">
+                    <p style="color:#666; font-weight:bold; margin-bottom:5px;">Current Balance</p>
+                    <h2 id="userBalanceDisplay" style="color:var(--primary-color); margin:0; font-size:28px;">0 Points</h2>
+                </div>
+                <div style="background: white; padding: 15px; border-radius: 10px; border-left: 5px solid var(--accent-color); box-shadow: 0 2px 5px rgba(0,0,0,0.05);">
+                    <strong>Notice:</strong> <p id="adminNotice" style="font-size:14px; color:#444;">Loading notice...</p>
+                </div>
+            </div>
+
+            <div id="quizPage" class="page">
+                <div class="quiz-status-bar">
+                    <div id="timer" class="timer-badge">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        <span id="timerText">00:30</span>
+                    </div>
+                </div>
+
+                <div class="question-card">
+                    <p class="question-text" id="questionText">Please wait, loading question...</p>
+                </div>
+
+                <div class="options-list" id="optionsContainer">
+                    </div>
+
+                <div id="adsterraArea" style="margin-top: 30px; text-align: center; min-height: 250px;"></div>
+            </div>
+
+            <div id="transferPage" class="page">
+                <div class="balance-card">
+                    <h3 style="color:var(--primary-color);">Transfer Points</h3>
+                    <p id="minTransferText" style="color:red; font-size:12px; margin-bottom:10px;"></p>
+                    <input type="email" id="transferGmail" class="auth-input" placeholder="Recipient Gmail">
+                    <div style="position: relative;">
+                        <input type="number" id="transferAmount" class="auth-input" placeholder="Amount">
+                        <button onclick="setMaxBalance()" style="position: absolute; right: 5px; top: 8px; background: var(--primary-color); color: white; border: none; border-radius: 4px; padding: 5px 10px; font-size:11px; font-weight:bold; cursor:pointer;">MAX</button>
+                    </div>
+                    <button class="auth-btn-gradient" onclick="submitTransfer()">Submit Transfer</button>
+                </div>
+            </div>
+
+            <div id="historyPage" class="page">
+                <h3 style="color:var(--primary-color);"><i class="material-icons" style="vertical-align: middle;">history</i> Transfer History</h3>
+                <table class="history-table">
+                    <thead><tr><th>ID</th><th>Amount</th><th>Date</th><th>Status</th></tr></thead>
+                    <tbody id="historyTableBody"></tbody>
+                </table>
+                <div id="noHistory" style="display: none; text-align:center; margin-top:20px; color:#888;"><p>No transfer data found.</p></div>
+            </div>
+        </div>
+
+        <nav class="nav-bar">
+            <div class="nav-item active" onclick="showPage('homePage', this)"><i class="material-icons">home</i>Home</div>
+            <div class="nav-item" onclick="showPage('quizPage', this)"><i class="material-icons">quiz</i>Quiz</div>
+            <div class="nav-item" onclick="showPage('transferPage', this)"><i class="material-icons">send</i>Transfer</div>
+            <div class="nav-item" onclick="showPage('historyPage', this)"><i class="material-icons">history</i>History</div>
+        </nav>
+    </div>
+
+    <div id="winModal" class="game-modal">
+        <div class="modal-body">
+            <p id="resultFeedback" style="font-weight:bold; font-size:18px; margin:0;"></p>
+            <h1 id="winPoints" style="color:var(--primary-color);">0</h1>
+            <p style="color:#666; margin-bottom:20px;">Points Earned!</p>
+            <button class="btn-claim" onclick="processClaim('claim')">Reward (Watch Ad)</button>
+            <button class="btn-cancel" onclick="processClaim('cancel')">Cancel (Skip)</button>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCj6gxL6JznKRyeDA2CUBEJ7JSKKk565YY",
+            authDomain: "salman-quiz-zone.firebaseapp.com",
+            databaseURL: "https://salman-quiz-zone-default-rtdb.firebaseio.com",
+            projectId: "salman-quiz-zone",
+            storageBucket: "salman-quiz-zone.firebasestorage.app",
+            messagingSenderId: "670871713936",
+            appId: "1:670871713936:web:38679a49ba7307006e8015",
+            measurementId: "G-S5W53W09N5"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        let currentUser = null;
+        let adminConfig = {};
+        let adsController = null;
+        
+        let allQuestions = [];
+        let currentQuestion = null;
+        let quizTimerInterval;
+        let timeLeft = 30;
+        let tempPoints = 0;
+        let isAnswering = false;
+
+        function showAuthTab(tab) {
+            document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+            document.getElementById(tab + 'Form').classList.add('active');
+        }
+
+        async function handleAuth(type) {
+            try {
+                if(type === 'login') {
+                    await auth.signInWithEmailAndPassword(document.getElementById('loginEmail').value, document.getElementById('loginPassword').value);
+                } else if(type === 'signup') {
+                    const res = await auth.createUserWithEmailAndPassword(document.getElementById('signupEmail').value, document.getElementById('signupPassword').value);
+                    await db.collection('users').doc(res.user.uid).set({
+                        name: document.getElementById('signupName').value, email: document.getElementById('signupEmail').value,
+                        balance: 0, isBlocked: false, uid: res.user.uid
+                    });
+                } else if(type === 'forgot') {
+                    await auth.sendPasswordResetEmail(document.getElementById('forgotEmail').value);
+                    alert("Reset link sent to your email!");
+                }
+            } catch(e) { alert(e.message); }
+        }
+
+        auth.onAuthStateChanged(user => {
+            if(user) {
+                currentUser = user;
+                document.getElementById('authModal').style.display = 'none';
+                document.getElementById('mainApp').style.display = 'block';
+                loadData();
+            } else {
+                document.getElementById('authModal').style.display = 'flex';
+                document.getElementById('mainApp').style.display = 'none';
+            }
+        });
+
+        function showPage(id, el) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            el.classList.add('active');
+            
+            if(id === 'historyPage') loadHistory();
+            if(id === 'quizPage') startQuizEngine();
+            else clearInterval(quizTimerInterval);
+        }
+
+        function loadData() {
+            db.collection('users').doc(currentUser.uid).onSnapshot(doc => {
+                if(doc.data()) document.getElementById('userBalanceDisplay').innerText = doc.data().balance + " Points";
+            });
+            
+            db.collection('admin').doc('settings').onSnapshot(doc => {
+                adminConfig = doc.data() || {};
+                document.getElementById('adminNotice').innerText = adminConfig.notice || "";
+                document.getElementById('minTransferText').innerText = adminConfig.minTransfer ? "Minimum Transfer: " + adminConfig.minTransfer + " Points" : "";
+                
+                if(window.Adsgram && adminConfig.adsgramId && !adsController) {
+                    adsController = window.Adsgram.init({ blockId: adminConfig.adsgramId });
+                }
+
+                if (adminConfig.adsterraCode) {
+                    const area = document.getElementById('adsterraArea');
+                    area.innerHTML = ""; 
+                    const range = document.createRange();
+                    area.appendChild(range.createContextualFragment(adminConfig.adsterraCode));
+                }
+            });
+
+            db.collection('questions').onSnapshot(snap => {
+                allQuestions = [];
+                snap.forEach(doc => allQuestions.push({id: doc.id, ...doc.data()}));
+                if(document.getElementById('quizPage').classList.contains('active') && !currentQuestion) {
+                    startQuizEngine();
+                }
+            });
+        }
+
+        function startQuizEngine() {
+            if(allQuestions.length === 0) {
+                document.getElementById('questionText').innerText = "No questions available.";
+                document.getElementById('optionsContainer').innerHTML = "";
+                return;
+            }
+            isAnswering = false;
+            
+            const randIdx = Math.floor(Math.random() * allQuestions.length);
+            currentQuestion = allQuestions[randIdx];
+            
+            document.getElementById('questionText').innerText = currentQuestion.question;
+            const optsContainer = document.getElementById('optionsContainer');
+            optsContainer.innerHTML = '';
+            
+            const letters = ['A', 'B', 'C', 'D'];
+            currentQuestion.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerHTML = `<div class="option-icon">${letters[idx]}</div><span>${opt}</span>`;
+                btn.onclick = () => selectAnswer(idx, btn);
+                optsContainer.appendChild(btn);
+            });
+
+            clearInterval(quizTimerInterval);
+            timeLeft = parseInt(adminConfig.quizTimer || 30);
+            updateTimerUI();
+            
+            quizTimerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerUI();
+                if(timeLeft <= 0) {
+                    clearInterval(quizTimerInterval);
+                    handleTimeUp();
+                }
+            }, 1000);
+        }
+
+        function updateTimerUI() {
+            const timerEl = document.getElementById('timer');
+            document.getElementById('timerText').innerText = `00:${timeLeft.toString().padStart(2, '0')}`;
+            if (timeLeft <= 10) timerEl.classList.add('danger');
+            else timerEl.classList.remove('danger');
+        }
+
+        function selectAnswer(selectedIndex, btnElement) {
+            if(isAnswering) return;
+            isAnswering = true;
+            clearInterval(quizTimerInterval);
+
+            const isCorrect = (selectedIndex === currentQuestion.correct);
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach(b => b.disabled = true);
+
+            if(isCorrect) {
+                btnElement.classList.add('correct');
+                tempPoints = parseInt(adminConfig.correctPoints || 10);
+                document.getElementById('resultFeedback').innerText = "Correct Answer! 🎉";
+                document.getElementById('resultFeedback').style.color = "green";
+            } else {
+                btnElement.classList.add('incorrect');
+                btns[currentQuestion.correct].classList.add('correct');
+                tempPoints = parseInt(adminConfig.wrongPoints || 8);
+                document.getElementById('resultFeedback').innerText = "Wrong Answer! 😔";
+                document.getElementById('resultFeedback').style.color = "red";
+            }
+
+            setTimeout(() => {
+                document.getElementById('winPoints').innerText = tempPoints;
+                document.getElementById('winModal').style.display = 'flex';
+            }, 1000);
+        }
+
+        function handleTimeUp() {
+            isAnswering = true;
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach(b => b.disabled = true);
+            btns[currentQuestion.correct].classList.add('correct');
+            
+            tempPoints = 0; 
+            document.getElementById('resultFeedback').innerText = "Time is Up! ⏰";
+            document.getElementById('resultFeedback').style.color = "orange";
+            
+            setTimeout(() => {
+                document.getElementById('winPoints').innerText = tempPoints;
+                document.getElementById('winModal').style.display = 'flex';
+            }, 1000);
+        }
+
+        function processClaim(actionType) {
+            if(actionType === 'claim' && tempPoints > 0) {
+                if(!adsController) return alert("Ads loading...");
+                adsController.show().then(() => {
+                    db.collection('users').doc(currentUser.uid).update({ balance: firebase.firestore.FieldValue.increment(tempPoints) });
+                    resetModalAndNext();
+                }).catch(() => { resetModalAndNext(); });
+            } else {
+                resetModalAndNext();
+            }
+        }
+
+        function resetModalAndNext() {
+            document.getElementById('winModal').style.display = 'none';
+            startQuizEngine();
+        }
+
+        function setMaxBalance() {
+            db.collection('users').doc(currentUser.uid).get().then(doc => { document.getElementById('transferAmount').value = doc.data().balance; });
+        }
+
+        async function submitTransfer() {
+            const email = document.getElementById('transferGmail').value;
+            const amt = parseInt(document.getElementById('transferAmount').value);
+            const minAllowed = parseInt(adminConfig.minTransfer || 0);
+
+            if(!email || !amt || amt <= 0) return alert("Invalid data");
+            if(amt < minAllowed) return alert("Minimum transfer is " + minAllowed);
+
+            const snap = await db.collection('users').doc(currentUser.uid).get();
+            if(snap.data().balance < amt) return alert("Insufficient points");
+
+            await db.collection('transfers').add({
+                senderUid: currentUser.uid, senderEmail: currentUser.email, recipientEmail: email,
+                amount: amt, status: 'pending', timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            await db.collection('users').doc(currentUser.uid).update({ balance: firebase.firestore.FieldValue.increment(-amt) });
+            alert("Transfer Submitted!");
+            document.getElementById('transferAmount').value = "";
+        }
+
+        function loadHistory() {
+            const tableBody = document.getElementById('historyTableBody');
+            const noHistory = document.getElementById('noHistory');
+            db.collection('transfers').where('senderUid', '==', currentUser.uid).onSnapshot(snapshot => {
+                const dataArray = [];
+                snapshot.forEach(doc => dataArray.push({ id: doc.id, ...doc.data() }));
+                dataArray.sort((a, b) => (b.timestamp?.seconds || 0) - (a.timestamp?.seconds || 0));
+                tableBody.innerHTML = '';
+        
+                if (dataArray.length === 0) { noHistory.style.display = 'block'; return; }
+                noHistory.style.display = 'none';
+                dataArray.forEach(data => {
+                    const dateStr = data.timestamp ? data.timestamp.toDate().toLocaleDateString() : 'N/A';
+                    tableBody.innerHTML += `<tr><td>${data.id.substring(0,6)}</td><td>${data.amount} Pt</td><td>${dateStr}</td><td><span class="status-badge status-${data.status}">${data.status}</span></td></tr>`;
+                });
+            });
+        }
+    </script>
+</body>
+</html>
